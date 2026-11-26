@@ -649,6 +649,16 @@ export default function PickupsPage() {
     Boolean(selectedSubscription) &&
     selectedMeals.length > 0;
 
+  const voiceStatusType = !voiceStatus
+    ? "idle"
+    : isListening
+      ? "listening"
+      : voiceStatus.startsWith("Suara dikenali")
+        ? "success"
+        : voiceStatus.toLowerCase().includes("sudah diambil")
+          ? "warning"
+          : "error";
+
   function resetMessages() {}
 
   function selectSubscription(id: string) {
@@ -1923,9 +1933,15 @@ export default function PickupsPage() {
             <dt>Paket</dt>
             <dd>{selectedSubscription?.package.name}</dd>
           </div>
-          <div>
+          <div className="pickups-voice-menu-row">
             <dt>Menu</dt>
-            <dd>{selectedMeals.map((meal) => meal.mealName).join(", ")}</dd>
+            <dd className="pickups-voice-menu-list">
+              {selectedMeals.map((meal) => (
+                <span className="pickups-voice-menu-chip" key={meal.id}>
+                  {meal.mealName}
+                </span>
+              ))}
+            </dd>
           </div>
           <div>
             <dt>Tanggal</dt>
@@ -2014,33 +2030,49 @@ export default function PickupsPage() {
         description="Sebutkan kode pelanggan dan nama lauk yang diambil."
         icon="🎙"
       >
-        <div className="pickups-voice-dialog-content">
-          <div
-            className={`pickups-voice-dialog-indicator ${
-              isListening ? "is-listening" : ""
-            }`}
-            aria-hidden="true"
-          >
-            {isListening ? "◉" : "🎙"}
-          </div>
+        <div
+          className={`pickups-voice-dialog-indicator is-${voiceStatusType}`}
+          aria-hidden="true"
+        >
+          {voiceStatusType === "success"
+            ? "✓"
+            : voiceStatusType === "warning" || voiceStatusType === "error"
+              ? "!"
+              : "◉"}
+        </div>
 
-          <p
-            className="pickups-voice-dialog-status"
-            role="status"
-            aria-live="polite"
-          >
-            {voiceStatus || "Siap menerima perintah suara."}
+        <div
+          className={`pickups-voice-feedback is-${voiceStatusType}`}
+          role="status"
+          aria-live="polite"
+        >
+          <strong>
+            {voiceStatusType === "listening"
+              ? "Sedang Mendengarkan"
+              : voiceStatusType === "success"
+                ? "Suara Berhasil Dikenali"
+                : voiceStatusType === "warning"
+                  ? "Menu Sudah Diambil"
+                  : voiceStatusType === "error"
+                    ? "Pengenalan Suara Gagal"
+                    : "Siap Menerima Perintah"}
+          </strong>
+
+          <p>
+            {voiceStatus ||
+              "Tekan tombol mulai untuk memberikan perintah suara."}
           </p>
 
-          {/* Contoh ucapan hanya tampil bila hasil belum benar */}
-          {!showVoiceResult && (
+          {(voiceStatusType === "idle" ||
+            voiceStatusType === "listening" ||
+            voiceStatusType === "error" ||
+            voiceStatusType === "warning") && (
             <div className="pickups-voice-dialog-example">
               <span>Contoh ucapan</span>
               <strong>Kode pelanggan K65, ayam dan ikan.</strong>
             </div>
           )}
 
-          {/* Hasil pengenalan suara, dipisah per baris dengan garis */}
           {showVoiceResult && selectedSubscription && (
             <div className="pickups-voice-result">
               <span className="pickups-voice-result-title">
