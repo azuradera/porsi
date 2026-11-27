@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 type MonthlyIncome = { label: string; value: number };
 type PackageIncome = { name: string; amount: number };
 type RecentPayment = {
@@ -9,19 +13,12 @@ type RecentPayment = {
 };
 
 export type IncomeOverviewProps = {
-  /** Total pemasukan bulan yang dipilih */
   totalIncome: number;
-  /** Total pemasukan bulan sebelumnya (untuk persentase) */
   previousIncome: number;
-  /** Jumlah langganan baru di bulan yang dipilih */
   newSubscriptions: number;
-  /** 6 bulan terakhir, urutan lama -> baru. Item terakhir = bulan dipilih */
   monthlyIncome: MonthlyIncome[];
-  /** Pemasukan dikelompokkan per paket */
   byPackage: PackageIncome[];
-  /** Pembayaran terbaru bulan ini */
   recentPayments: RecentPayment[];
-  /** Catatan kecil di bawah (opsional) */
   note?: string;
 };
 
@@ -50,6 +47,8 @@ export default function IncomeOverview({
   recentPayments,
   note,
 }: IncomeOverviewProps) {
+  const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
+
   const change =
     previousIncome > 0
       ? Math.round(((totalIncome - previousIncome) / previousIncome) * 100)
@@ -65,10 +64,11 @@ export default function IncomeOverview({
   return (
     <section className="income-overview" aria-label="Ringkasan pemasukan">
       <div className="income-overview-top">
-        {/* Total pemasukan */}
         <article className="card income-card">
           <span className="income-card-label">Total pemasukan</span>
-          <strong className="income-total">{formatCurrency(totalIncome)}</strong>
+          <strong className="income-total">
+            {formatCurrency(totalIncome)}
+          </strong>
 
           {change === null ? (
             <span className="income-trend is-neutral">
@@ -119,44 +119,81 @@ export default function IncomeOverview({
           </dl>
         </article>
 
-        {/* Grafik 6 bulan */}
         <article className="card income-card">
           <div className="income-card-head">
-            <span className="income-card-label">Pemasukan 6 bulan terakhir</span>
+            <span className="income-card-label">
+              Pemasukan 6 bulan terakhir
+            </span>
             <span className="income-unit">dalam ribuan rupiah</span>
           </div>
 
-          <div className="income-chart" role="img" aria-label="Grafik pemasukan 6 bulan terakhir">
+          <div
+            className="income-chart"
+            role="group"
+            aria-label="Grafik pemasukan 6 bulan terakhir"
+          >
             {monthlyIncome.map((item, index) => {
               const current = index === monthlyIncome.length - 1;
+              const selected = selectedMonth === index;
               const height = Math.max((item.value / maxMonthly) * 100, 2);
 
               return (
-                <div className="income-bar-col" key={`${item.label}-${index}`}>
-                  <div className="income-bar-track">
-                    <div
+                <button
+                  type="button"
+                  className={`income-bar-col${selected ? " is-selected" : ""}`}
+                  key={`${item.label}-${index}`}
+                  aria-label={`${item.label}, ${formatCurrency(item.value)}`}
+                  aria-pressed={selected}
+                  onClick={() => setSelectedMonth(selected ? null : index)}
+                >
+                  <span className="income-bar-track">
+                    <span
                       className={`income-bar${current ? " is-current" : ""}`}
                       style={{ height: `${height}%` }}
                     >
                       <span className="income-bar-value">
-                        {Math.round(item.value / 1000)}
+                        {new Intl.NumberFormat("id-ID").format(
+                          Math.round(item.value / 1000),
+                        )}
                       </span>
-                    </div>
-                  </div>
+                    </span>
+                  </span>
+
                   <span
                     className={`income-bar-label${current ? " is-current" : ""}`}
                   >
                     {item.label}
                   </span>
-                </div>
+                </button>
               );
             })}
           </div>
+
+          {selectedMonth !== null && (
+            <div className="income-chart-detail" aria-live="polite">
+              <div>
+                <span className="income-chart-detail-label">
+                  Pemasukan {monthlyIncome[selectedMonth].label}
+                </span>
+                <strong>
+                  {formatCurrency(monthlyIncome[selectedMonth].value)}
+                </strong>
+              </div>
+
+              <button
+                type="button"
+                className="income-chart-detail-close"
+                onClick={() => setSelectedMonth(null)}
+                aria-label="Tutup detail pemasukan"
+              >
+                ×
+              </button>
+            </div>
+          )}
         </article>
       </div>
 
       <div className="income-overview-bottom">
-        {/* Per paket */}
         <article className="card income-card">
           <span className="income-card-label">Pemasukan per paket</span>
 
@@ -165,7 +202,10 @@ export default function IncomeOverview({
               {packages.map((item) => {
                 const percent =
                   totalIncome > 0
-                    ? Math.min(Math.round((item.amount / totalIncome) * 100), 100)
+                    ? Math.min(
+                        Math.round((item.amount / totalIncome) * 100),
+                        100,
+                      )
                     : 0;
 
                 return (
@@ -190,7 +230,6 @@ export default function IncomeOverview({
           )}
         </article>
 
-        {/* Pembayaran terbaru */}
         <article className="card income-card">
           <span className="income-card-label">Pembayaran terbaru</span>
 
